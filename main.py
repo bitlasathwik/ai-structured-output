@@ -1,16 +1,7 @@
-import os
-from dotenv import load_dotenv
-from openai import OpenAI
 from pydantic import BaseModel, Field, ValidationError
 
 
-# Load environment variables
-load_dotenv()
-
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-
-# Schema
+# 1. Define the required schema
 class StudentProfile(BaseModel):
     name: str
     age: int = Field(ge=13, le=100)
@@ -18,52 +9,49 @@ class StudentProfile(BaseModel):
     student: bool
 
 
-def generate_profile(user_input: str, max_retries: int = 3) -> StudentProfile:
-    prompt = f"""
-Create a student profile from the following information:
+# 2. Simulated AI responses
+# The first response is intentionally invalid.
+AI_RESPONSES = [
+    {
+        "name": "Alex",
+        "age": "seventeen",
+        "skills": "Python and AI",
+        "student": "yes"
+    },
+    {
+        "name": "Alex",
+        "age": 17,
+        "skills": ["Python", "AI"],
+        "student": True
+    }
+]
 
-{user_input}
 
-Return data that matches the required StudentProfile schema.
-"""
-
-
-    for attempt in range(1, max_retries + 1):
+# 3. Validate the response and retry if it fails
+def get_valid_profile(max_retries=3):
+    for attempt in range(max_retries):
         try:
-            response = client.responses.parse(
-                model="gpt-4o-mini",
-                input=prompt,
-                text_format=StudentProfile,
-            )
+            data = AI_RESPONSES[attempt]
 
-            profile = response.output_parsed
+            profile = StudentProfile.model_validate(data)
 
-            if profile is None:
-                raise ValueError("Model did not return structured data.")
-
+            print(f"Attempt {attempt + 1}: VALID")
             return profile
 
-        except (ValidationError, ValueError) as error:
-            print(f"Attempt {attempt} failed: {error}")
+        except (ValidationError, IndexError) as error:
+            print(f"Attempt {attempt + 1}: INVALID")
+            print("Validation error:", error)
 
-            if attempt == max_retries:
-                raise RuntimeError(
-                    "Failed to generate valid structured data "
-                    f"after {max_retries} attempts."
-                ) from error
+    raise RuntimeError("Could not produce valid structured data.")
 
 
+# 4. Run the program
 def main():
-    user_input = input(
-        "Enter student information "
-        "(example: Alex is 17 and knows Python and AI): "
-    )
+    profile = get_valid_profile()
 
-    profile = generate_profile(user_input)
-
-    print("\nValid structured output:")
+    print("\nFinal valid typed data:")
     print(profile.model_dump_json(indent=2))
 
 
 if __name__ == "__main__":
-    main() 
+    main()
