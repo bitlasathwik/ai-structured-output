@@ -78,3 +78,6 @@ If all attempts fail, the program raises an error instead of returning unreliabl
   ],
   "student": true
 }
+## Implementation Note
+
+The current version uses a simulated AI response rather than an external AI API. This keeps the project self-contained and demonstrates the core structured-output workflow: schema validation, rejection of invalid data, repair, retry, and typed output.
